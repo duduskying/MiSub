@@ -228,13 +228,46 @@ describe('Surge 内置生成器', () => {
         });
     });
 
-    describe('VLESS（不支持）', () => {
-        it('应跳过 VLESS 节点', () => {
-            const vless = 'vless://uuid@1.2.3.4:443?type=tcp&security=reality#VLESSNode';
+    describe('VLESS（Surge iOS 6.0.0+ / Mac 6.12.0+）', () => {
+        it('应生成 VLESS REALITY + Vision 代理行', () => {
+            const vless =
+                'vless://2cae91b3-f85c-433b-88ee-a002b9ed6d61@1.2.3.4:443?type=tcp&security=reality&flow=xtls-rprx-vision&sni=www.microsoft.com&pbk=dwrjY6KiAMPxKdlF7T4AWFXXBtsxeHCXtBQYeCOdZV4&sid=0123456789abcdef#VLESSNode';
             const result = generateBuiltinSurgeConfig(vless);
-            expect(result).not.toContain('VLESSNode');
-            // 应生成空配置
-            expect(result).toContain('FINAL,DIRECT');
+            expect(result).toContain('VLESSNode = vless, 1.2.3.4, 443');
+            expect(result).toContain('username=2cae91b3-f85c-433b-88ee-a002b9ed6d61');
+            expect(result).toContain('flow=xtls-rprx-vision');
+            expect(result).toContain(
+                'reality-public-key=dwrjY6KiAMPxKdlF7T4AWFXXBtsxeHCXtBQYeCOdZV4'
+            );
+            expect(result).toContain('reality-short-id=0123456789abcdef');
+            expect(result).toContain('sni=www.microsoft.com');
+            // REALITY 已隐含 TLS，不应再输出 tls=true
+            expect(result).not.toContain('tls=true');
+        });
+
+        it('应生成 CF Workers VLESS WS+TLS 代理行', () => {
+            const vless =
+                'vless://2cae91b3-f85c-433b-88ee-a002b9ed6d61@example.com:443?type=ws&security=tls&sni=example.com&host=example.com&path=%2Fvless#CF-VLESS';
+            const result = generateBuiltinSurgeConfig(vless);
+            expect(result).toContain('CF-VLESS = vless, example.com, 443');
+            expect(result).toContain('username=2cae91b3-f85c-433b-88ee-a002b9ed6d61');
+            expect(result).toContain('ws=true');
+            expect(result).toContain('ws-path=/vless');
+            expect(result).toContain('ws-headers=Host:example.com');
+            expect(result).toContain('tls=true');
+            expect(result).toContain('sni=example.com');
+        });
+
+        it('应生成 VLESS XHTTP 代理行', () => {
+            const vless =
+                'vless://2cae91b3-f85c-433b-88ee-a002b9ed6d61@cdn.example.com:443?type=xhttp&security=tls&sni=cdn.example.com&host=cdn.example.com&path=%2Fxhttp&mode=packet-up#XHTTPNode';
+            const result = generateBuiltinSurgeConfig(vless);
+            expect(result).toContain('XHTTPNode = vless');
+            expect(result).toContain('xhttp=true');
+            expect(result).toContain('xhttp-path=/xhttp');
+            expect(result).toContain('xhttp-host=cdn.example.com');
+            expect(result).toContain('xhttp-mode=packet-up');
+            expect(result).toContain('tls=true');
         });
     });
 
@@ -379,12 +412,12 @@ describe('Surge 内置生成器', () => {
             const nodeList = [
                 'ss://YWVzLTEyOC1nY206cGFzc3dvcmQ=@1.2.3.4:8388#SSNode',
                 'trojan://password@5.6.7.8:443#TrojanNode',
-                'vless://uuid@1.2.3.4:443?type=tcp#VLESSSkipped', // 应被跳过
+                'vless://uuid@1.2.3.4:443?type=tcp#VLESSNode',
             ].join('\n');
             const result = generateBuiltinSurgeConfig(nodeList);
             expect(result).toContain('SSNode');
             expect(result).toContain('TrojanNode');
-            expect(result).not.toContain('VLESSSkipped');
+            expect(result).toContain('VLESSNode');
         });
     });
 

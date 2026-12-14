@@ -78,7 +78,65 @@ function buildProxyLine(proxy) {
             extras.push('skip-cert-verify=true');
         return `${name} = vmess, ${server}, ${port}, ${extras.join(', ')}`;
     }
-    if (type === 'vless') return null;
+    if (type === 'vless') {
+        // Surge iOS 6.0.0+ / Mac 6.12.0+
+        const extras = [`username=${proxy.uuid || ''}`];
+        if (proxy.flow) extras.push(`flow=${proxy.flow}`);
+        const realityOpts = proxy['reality-opts'] || proxy.realityOpts;
+        const isReality = !!(realityOpts && realityOpts['public-key']);
+        if (isReality) {
+            extras.push(`reality-public-key=${realityOpts['public-key']}`);
+            if (realityOpts['short-id'])
+                extras.push(`reality-short-id=${realityOpts['short-id']}`);
+            if (realityOpts['mldsa65-verify'])
+                extras.push(`reality-mldsa65-verify=${realityOpts['mldsa65-verify']}`);
+        } else if (proxy.tls) {
+            extras.push('tls=true');
+        }
+        if (proxy.encryption && proxy.encryption !== 'none') {
+            extras.push(`encryption=${proxy.encryption}`);
+        }
+        if (proxy.network === 'ws') {
+            extras.push('ws=true');
+            const wsOpts = proxy['ws-opts'] || proxy.wsOpts;
+            if (wsOpts?.path) extras.push(`ws-path=${wsOpts.path}`);
+            if (wsOpts?.headers?.Host) extras.push(`ws-headers=Host:${wsOpts.headers.Host}`);
+        } else if (proxy.network === 'httpupgrade') {
+            extras.push('ws=true');
+            extras.push('ws-http-upgrade=true');
+            const huOpts = proxy['httpupgrade-opts'] || proxy.httpupgradeOpts;
+            if (huOpts?.path) extras.push(`ws-path=${huOpts.path}`);
+            if (huOpts?.host) extras.push(`ws-headers=Host:${huOpts.host}`);
+        } else if (proxy.network === 'grpc') {
+            extras.push('grpc=true');
+            const grpcOpts = proxy['grpc-opts'] || proxy.grpcOpts;
+            if (grpcOpts?.['grpc-service-name'])
+                extras.push(`grpc-service-name=${grpcOpts['grpc-service-name']}`);
+            if (grpcOpts?.['grpc-mode'] === 'multi') extras.push('grpc-mode=multi');
+            if (grpcOpts?.authority) extras.push(`grpc-authority=${grpcOpts.authority}`);
+        } else if (proxy.network === 'xhttp' || proxy.network === 'splithttp') {
+            extras.push('xhttp=true');
+            const xhttpOpts = proxy['xhttp-opts'] || proxy.xhttpOpts;
+            if (xhttpOpts?.path) extras.push(`xhttp-path=${xhttpOpts.path}`);
+            if (xhttpOpts?.host) extras.push(`xhttp-host=${xhttpOpts.host}`);
+            if (xhttpOpts?.mode) extras.push(`xhttp-mode=${xhttpOpts.mode}`);
+        }
+        if (proxy.alpn) {
+            const alpnStr = Array.isArray(proxy.alpn) ? proxy.alpn[0] : proxy.alpn;
+            if (alpnStr) extras.push(`alpn=${alpnStr}`);
+        }
+        if (proxy['client-fingerprint']) {
+            extras.push(`client-fingerprint=${proxy['client-fingerprint']}`);
+        }
+        const sni = proxy.servername ?? proxy.sni;
+        if (sni !== undefined) extras.push(`sni=${sni}`);
+        if (
+            !isReality &&
+            (proxy['skip-cert-verify'] === true || proxy.skipCertVerify === true)
+        )
+            extras.push('skip-cert-verify=true');
+        return `${name} = vless, ${server}, ${port}, ${extras.join(', ')}`;
+    }
     if (type === 'hysteria2' || type === 'hy2') {
         const extras = [`password=${proxy.password || ''}`];
         const sni = proxy.servername ?? proxy.sni;

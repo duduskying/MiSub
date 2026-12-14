@@ -3,8 +3,8 @@
  * 不依赖外部 SubConverter，直接将节点 URL 转换为 Surge 配置
  * 严格遵循 Surge 官方文档 https://manual.nssurge.com/policy/proxy.html
  *
- * 支持协议：SS、VMess、Trojan、Snell、TUIC、Hysteria2、AnyTLS、WireGuard、HTTP(S)、SOCKS5
- * 注意：Surge 不支持 VLESS 协议，VLESS 节点会被跳过
+ * 支持协议：SS、VMess、VLESS、Trojan、Snell、TUIC、Hysteria2、AnyTLS、WireGuard、HTTP(S)、SOCKS5
+ * 注意：VLESS 需要 Surge iOS 6.0.0+ / Mac 6.12.0+
  */
 
 import { urlToClashProxy, urlsToClashProxies } from '../../utils/url-to-clash.js';
@@ -74,8 +74,6 @@ function clashProxyToSurgeResult(proxy) {
 
     const name = sanitizeNodeName(proxy.name);
     const type = (proxy.type || '').toLowerCase();
-    if (type === 'vless') return null;
-
     const server = proxy.server;
     const port = proxy.port;
 
@@ -138,6 +136,67 @@ function clashProxyToSurgeResult(proxy) {
         }
         // TLS 通用参数
         appendTlsParams(parts, proxy);
+    } else if (type === 'vless') {
+        // 格式: name = vless, server, port, username=uuid (Surge iOS 6.0.0+ / Mac 6.12.0+)
+        parts.push(`${name} = vless`);
+        parts.push(server);
+        parts.push(String(port));
+        parts.push(`username=${proxy.uuid || ''}`);
+        if (proxy.flow) parts.push(`flow=${proxy.flow}`);
+        const realityOpts = proxy['reality-opts'] || proxy.realityOpts;
+        const isReality = !!(realityOpts && realityOpts['public-key']);
+        if (isReality) {
+            parts.push(`reality-public-key=${realityOpts['public-key']}`);
+            if (realityOpts['short-id'])
+                parts.push(`reality-short-id=${realityOpts['short-id']}`);
+            if (realityOpts['mldsa65-verify'])
+                parts.push(`reality-mldsa65-verify=${realityOpts['mldsa65-verify']}`);
+        } else if (proxy.tls) {
+            parts.push('tls=true');
+        }
+        if (proxy.encryption && proxy.encryption !== 'none') {
+            parts.push(`encryption=${proxy.encryption}`);
+        }
+        if (proxy.network === 'ws') {
+            parts.push('ws=true');
+            const wsOpts = proxy['ws-opts'] || proxy.wsOpts;
+            if (wsOpts?.path) parts.push(`ws-path=${wsOpts.path}`);
+            if (wsOpts?.headers?.Host) parts.push(`ws-headers=Host:${wsOpts.headers.Host}`);
+        } else if (proxy.network === 'httpupgrade') {
+            parts.push('ws=true');
+            parts.push('ws-http-upgrade=true');
+            const huOpts = proxy['httpupgrade-opts'] || proxy.httpupgradeOpts;
+            if (huOpts?.path) parts.push(`ws-path=${huOpts.path}`);
+            if (huOpts?.host) parts.push(`ws-headers=Host:${huOpts.host}`);
+        } else if (proxy.network === 'grpc') {
+            parts.push('grpc=true');
+            const grpcOpts = proxy['grpc-opts'] || proxy.grpcOpts;
+            if (grpcOpts?.['grpc-service-name'])
+                parts.push(`grpc-service-name=${grpcOpts['grpc-service-name']}`);
+            if (grpcOpts?.['grpc-mode'] === 'multi') parts.push('grpc-mode=multi');
+            if (grpcOpts?.authority) parts.push(`grpc-authority=${grpcOpts.authority}`);
+        } else if (proxy.network === 'xhttp' || proxy.network === 'splithttp') {
+            parts.push('xhttp=true');
+            const xhttpOpts = proxy['xhttp-opts'] || proxy.xhttpOpts;
+            if (xhttpOpts?.path) parts.push(`xhttp-path=${xhttpOpts.path}`);
+            if (xhttpOpts?.host) parts.push(`xhttp-host=${xhttpOpts.host}`);
+            if (xhttpOpts?.mode) parts.push(`xhttp-mode=${xhttpOpts.mode}`);
+        }
+        if (proxy.alpn) {
+            const alpnStr = Array.isArray(proxy.alpn) ? proxy.alpn[0] : proxy.alpn;
+            if (alpnStr) parts.push(`alpn=${alpnStr}`);
+        }
+        if (proxy['client-fingerprint']) {
+            parts.push(`client-fingerprint=${proxy['client-fingerprint']}`);
+        }
+        if (isReality) {
+            // REALITY 下 skip-cert-verify / 证书固定不适用，只保留 sni
+            if (proxy.sni || proxy.servername) {
+                parts.push(`sni=${proxy.sni || proxy.servername}`);
+            }
+        } else {
+            appendTlsParams(parts, proxy);
+        }
     } else if (type === 'trojan') {
         // 格式: name = trojan, server, port, password=xxx
         parts.push(`${name} = trojan`);

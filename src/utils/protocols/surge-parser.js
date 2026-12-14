@@ -512,7 +512,7 @@ function parseSurgeTUIC(line) {
 /**
  * 解析 Surge VLESS 配置
  * 格式: name = vless, server, port, username=uuid, ...
- * 注意：Surge 不原生支持 VLESS，但某些场景可能出现
+ * 注意：VLESS 需要 Surge iOS 6.0.0+ / Mac 6.12.0+
  */
 function parseSurgeVless(line) {
     try {

@@ -437,7 +437,7 @@ MATCH,节点选择
             `filter_remote, https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@${PINNED_RULE_REVISIONS.ACL4SSR}/Clash/Ruleset/OpenAi.list, tag=🤖 AI 服务, force-policy=🤖 AI 服务, update-interval=86400, enabled=true`
         );
         expect(quanxRendered).toContain('static=🚀 节点选择');
-        expect(surgeRendered).not.toContain('SG-01 = vless');
+        expect(surgeRendered).toContain('SG-01 = vless');
         expect(surgeRendered).toContain('WG-01 = wireguard');
         expect(surgeRendered).toContain(
             `RULE-SET,https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@${PINNED_RULE_REVISIONS.ACL4SSR}/Clash/Ruleset/OpenAi.list,🤖 AI 服务`
@@ -521,7 +521,7 @@ custom_proxy_group=TestGroup`,
         );
     });
 
-    it('should skip vless nodes when rendering Surge configs', () => {
+    it('should render vless nodes when rendering Surge configs (iOS 6.0.0+ / Mac 6.12.0+)', () => {
         const surgeRendered = renderSurgeFromIniTemplate(
             `
 [Proxy]
@@ -533,9 +533,12 @@ custom_proxy_group=TestGroup`,
             }
         );
 
-        expect(surgeRendered).not.toContain('SG-01 = vless');
-        expect(surgeRendered).not.toContain('grpc-service-name=edge');
-        expect(surgeRendered).not.toContain('reality=true');
+        expect(surgeRendered).toContain('SG-01 = vless');
+        expect(surgeRendered).toContain('username=uuid-9999');
+        expect(surgeRendered).toContain('grpc=true');
+        expect(surgeRendered).toContain('grpc-service-name=edge');
+        expect(surgeRendered).toContain('reality-public-key=testpublickey');
+        expect(surgeRendered).toContain('reality-short-id=abcd');
     });
 
     it('should render QuanX DNS using syntax accepted by Quantumult X', () => {

@@ -249,6 +249,9 @@ function parseVlessUrl(url) {
             if (params.get('mode')) {
                 grpcOpts['grpc-mode'] = params.get('mode');
             }
+            if (params.get('authority')) {
+                grpcOpts.authority = params.get('authority');
+            }
             if (Object.keys(grpcOpts).length > 0) {
                 proxy['grpc-opts'] = grpcOpts;
             }
@@ -272,6 +275,7 @@ function parseVlessUrl(url) {
             const realityOpts = {};
             if (params.get('pbk')) realityOpts['public-key'] = params.get('pbk');
             if (params.get('sid')) realityOpts['short-id'] = params.get('sid');
+            if (params.get('pqv')) realityOpts['mldsa65-verify'] = params.get('pqv');
             if (params.get('spx')) realityOpts['spider-x'] = params.get('spx');
             const sxm =
                 params.get('support-x25519mlkem768') ||
@@ -311,6 +315,11 @@ function parseVlessUrl(url) {
         // Flow (XTLS)
         if (params.get('flow')) {
             proxy.flow = params.get('flow');
+        }
+
+        // VLESS Encryption (none 表示未启用，不保存)
+        if (params.get('encryption') && params.get('encryption') !== 'none') {
+            proxy.encryption = params.get('encryption');
         }
 
         // ALPN
