@@ -821,9 +821,14 @@ export async function generateCombinedNodeList(
                     `[Subscription] Rejecting suspicious node-count drop for ${sub.id || sub.url} (${knownNodeCount} known -> ${realNodes.length} fetched)`
                 );
                 if (cachedNodes.length > 0) return cachedNodes.join('\n');
-                // Do not write nodeCount=0 here: this response is suspicious,
-                // not evidence that the subscription has no usable nodes.
-                return '';
+                // No cache to fall back to: discarding the parsed nodes
+                // would empty the whole subscription. This happens when
+                // the recorded nodeCount is a raw upstream count (e.g.
+                // 202 lines) while only part of it parses into usable
+                // nodes (e.g. 55) -- a permanent false positive, not a
+                // truncated response. Fall through and use the fetched
+                // nodes; the runtime-info update below then records the
+                // real parsed count, so the protection self-heals.
             }
             if (cacheEnabled && realNodes.length === 0) {
                 return (await readCachedNodes()).join('\n');
