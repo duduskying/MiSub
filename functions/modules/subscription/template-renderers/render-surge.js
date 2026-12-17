@@ -125,9 +125,9 @@ function buildProxyLine(proxy) {
             const alpnStr = Array.isArray(proxy.alpn) ? proxy.alpn[0] : proxy.alpn;
             if (alpnStr) extras.push(`alpn=${alpnStr}`);
         }
-        if (proxy['client-fingerprint']) {
-            extras.push(`client-fingerprint=${proxy['client-fingerprint']}`);
-        }
+        // client-fingerprint omitted: Surge iOS <6.1 / Mac <6.13 reject the
+        // unknown parameter (and uTLS values like 'randomized'), failing the
+        // whole policy-path parse. Surge defaults to auto on new versions.
         const sni = proxy.servername ?? proxy.sni;
         if (sni !== undefined) extras.push(`sni=${sni}`);
         if (

@@ -186,9 +186,9 @@ function clashProxyToSurgeResult(proxy) {
             const alpnStr = Array.isArray(proxy.alpn) ? proxy.alpn[0] : proxy.alpn;
             if (alpnStr) parts.push(`alpn=${alpnStr}`);
         }
-        if (proxy['client-fingerprint']) {
-            parts.push(`client-fingerprint=${proxy['client-fingerprint']}`);
-        }
+        // client-fingerprint omitted: Surge iOS <6.1 / Mac <6.13 reject the
+        // unknown parameter (and uTLS values like 'randomized'), failing the
+        // whole policy-path parse. Surge defaults to auto on new versions.
         if (isReality) {
             // REALITY 下 skip-cert-verify / 证书固定不适用，只保留 sni
             if (proxy.sni || proxy.servername) {
