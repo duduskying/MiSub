@@ -154,8 +154,8 @@ function parseHostPort(hostPort) {
     if (!s) return { server: '', port: '' };
     if (s.startsWith('[') && s.includes(']')) {
         const end = s.indexOf(']');
-        const host = s.slice(1, end);
-        const rest = s.slice(end + 1);
+        const host = s.slice(1, end).replace(/^\[+|\]+$/g, '');
+        const rest = s.slice(end + 1).replace(/^\]+/, '');
         return { server: host, port: rest.startsWith(':') ? rest.slice(1) : '' };
     }
     const lastColon = s.lastIndexOf(':');

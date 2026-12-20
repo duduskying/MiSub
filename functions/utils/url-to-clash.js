@@ -87,8 +87,10 @@ function parseHostPort(hostPort) {
     if (hostPort.startsWith('[')) {
         const closeBracket = hostPort.indexOf(']');
         if (closeBracket !== -1) {
-            const server = hostPort.substring(1, closeBracket);
-            const after = hostPort.substring(closeBracket + 1);
+            // Tolerate double-bracketed IPv6 ([[::1]]:443) from upstream
+            // generators that wrap an already-bracketed host again.
+            const server = hostPort.substring(1, closeBracket).replace(/^\[+|\]+$/g, '');
+            const after = hostPort.substring(closeBracket + 1).replace(/^\]+/, '');
             const port = after.startsWith(':') ? parseInt(after.substring(1)) : 443;
             return { server, port };
         }
